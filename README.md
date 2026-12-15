@@ -1,59 +1,48 @@
 # Automatic Dual-Axis Solar Tracker
 
-An Arduino UNO project that uses four light-dependent resistors (LDRs) and two servo motors to orient a small solar panel toward the brightest light source.
+An Arduino UNO solar-tracking prototype using four LDRs and two servo motors, with an optional LCD, voltage/current monitoring and a local live dashboard.
 
-## Features
-- Four-quadrant light sensing (top-left, top-right, bottom-left, bottom-right).
-- Independent pan and tilt servo control.
-- Averaged sensor sampling, configurable deadband and bounded servo travel.
-- Low-light/night standby to avoid unnecessary movement.
-- Serial diagnostics for sensor values, light level, tracking state and servo angles.
-- Hardware, calibration and test guidance.
+## Project capabilities
+- Four-quadrant LDR sensing and dual-axis servo tracking.
+- Averaged readings, adjustable deadband, travel limits and low-light standby.
+- Optional 16x2 I2C LCD.
+- Optional panel and battery-line voltage/current monitoring using two INA219 modules.
+- Calculated panel power and accumulated energy (Wh).
+- Optional Python/Flask dashboard receiving JSON telemetry over USB serial.
 
 ## Hardware
-- Arduino UNO (or compatible 5 V board)
-- 4 × LDRs
-- 4 × 10 kΩ resistors (one voltage divider per LDR; adjust to suit your LDRs)
-- 2 × hobby servo motors compatible with the panel's load
-- Cross-shaped shade/baffle between the LDRs
-- External regulated servo supply sized for the servos
-- Common ground between Arduino and servo supply
-- Jumper wires and a stable mechanical mount
+Core tracker:
+- Arduino UNO, four LDRs and four 10 kOhm divider resistors.
+- Two suitable hobby servos and a stable two-axis mount.
+- Cross-shaped shade between the LDRs.
 
-> Do not power loaded servos from the Arduino 5 V pin. Use a separate regulated supply with sufficient current capacity. Connect its ground to Arduino GND. Keep fingers clear of moving linkages.
+Enhanced monitoring:
+- 16x2 I2C LCD (default address 0x27).
+- Two INA219 modules at unique I2C addresses 0x40 and 0x41.
+- Computer with USB for the optional dashboard.
+
+Use a separate regulated servo supply sized for servo stall current; join its ground to Arduino GND. Never power loaded servos from the UNO 5V pin.
 
 ## Repository layout
-```
-automatic-dual-axis-solar-tracker/
-├── arduino/
-│   └── DualAxisSolarTracker.ino
-├── docs/
-│   ├── wiring.md
-│   └── testing-and-calibration.md
-├── .gitignore
-└── README.md
-```
+- arduino/DualAxisSolarTracker.ino — original core tracker.
+- arduino/EnhancedSolarTracker.ino — LCD and INA219 telemetry version.
+- dashboard/ — local Flask and serial dashboard.
+- docs/wiring.md — original tracker wiring.
+- docs/testing-and-calibration.md — calibration and test guide.
+- docs/enhanced-hardware-and-dashboard.md — added hardware and dashboard setup.
 
-## Quick start
-1. Wire the four LDR voltage dividers to A0–A3 as described in [docs/wiring.md](docs/wiring.md).
-2. Connect the pan servo signal to D9 and tilt servo signal to D10.
-3. Install/select the Arduino IDE and select **Arduino UNO**.
-4. Open `arduino/DualAxisSolarTracker.ino`, compile and upload.
-5. Open Serial Monitor at **9600 baud**.
-6. Calibrate the low-light threshold, deadband and direction settings for your sensors and mechanical mount.
+## Quick start: core tracker
+Wire LDRs to A0-A3 and servo signals to D9/D10. Open the original sketch in Arduino IDE, select Arduino UNO, compile and upload. Open Serial Monitor at 9600 baud.
 
-The sketch uses only the Arduino core and the built-in `Servo` library.
+## Enhanced version
+Install the Adafruit INA219 and a compatible LiquidCrystal_I2C library. Connect LCD and both INA219 devices to UNO I2C (A4 SDA, A5 SCL); configure the INA219 modules to unique addresses 0x40 and 0x41. Upload arduino/EnhancedSolarTracker.ino.
 
-## Important calibration
-- The code assumes a higher analog reading means brighter light. If your divider is wired the other way, change `LDR_BRIGHTER_IS_HIGHER` to `false`.
-- If pan or tilt moves away from the brightest quadrant, invert the corresponding `PAN_DIRECTION` or `TILT_DIRECTION` setting.
-- Start with the panel disconnected or mechanically unloaded. Verify servo direction and travel before attaching the panel.
-- The four sensors should be mounted symmetrically around a small cross-shaped shade. The shade creates directional differences; without it, tracking direction may be unreliable.
+For the optional dashboard, open a terminal in dashboard/, install dependencies with python -m pip install -r requirements.txt, then run python app.py. Connect the UNO by USB and open http://127.0.0.1:5000. If serial auto-detection fails, set ARDUINO_PORT to the correct port. Close Serial Monitor before launching the dashboard.
 
-## Limitations and safety
-This is an educational prototype, not a certified solar installation controller. Servo angle limits do not guarantee mechanical safety; set limits for the actual mount. Protect electronics from weather, provide strain relief, and never look directly at concentrated sunlight. For outdoor use, use weatherproof enclosures and appropriately rated power electronics.
+## Electrical safety
+INA219 breakout boards are not isolated and have limited voltage/current ratings. Verify the exact module ratings and wiring before use. Many common boards are rated for low-voltage systems up to around 26 V, but ratings vary. Use a proper solar charge controller, fuses, correctly rated conductors and a regulated power supply. Never connect a solar panel or battery directly to Arduino pins. Do not use INA219 as a charge controller or battery protection device. For higher-power systems use appropriately rated isolated transducers and qualified design review.
 
-Voltage/current measurement is not included in the base sketch. It can be added with a suitable isolated/appropriately rated sensor module and a separately tested measurement circuit.
+Battery voltage/current readings are not a certified state-of-charge estimate. Energy integration resets when the Arduino restarts. Validate readings against trusted instruments. This repository has not been physically hardware-tested in your environment; compile, calibrate and test each subsystem safely before connecting a panel or battery.
 
 ## License
-MIT License. See [LICENSE](LICENSE).
+MIT. See LICENSE.
